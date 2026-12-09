@@ -59,21 +59,42 @@ TEMPLATES = [
 # Настройки WSGI (для запуска на сервере)
 WSGI_APPLICATION = "hotel_config.wsgi.application"
 
-# База данных (PostgreSQL, данные берутся из .env)
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": config("DB_NAME"),
-        "USER": config("DB_USER"),
-        "PASSWORD": config("DB_PASSWORD"),
-        "HOST": config("DB_HOST"),
-        "PORT": config("DB_PORT"),
+# ==============================================================================
+# НАСТРОЙКА БАЗЫ ДАННЫХ
+# Если в .env указан DB_HOST (например, для Docker), используем PostgreSQL.
+# Если DB_HOST нет (локальный запуск), используем SQLite.
+# ==============================================================================
+if config("DB_HOST", default=None):
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": config("DB_NAME"),
+            "USER": config("DB_USER"),
+            "PASSWORD": config("DB_PASSWORD"),
+            "HOST": config("DB_HOST"),
+            "PORT": config("DB_PORT", default="5432"),
+        }
     }
-}
+else:
+    # Локальная SQLite база (создастся автоматически)
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+        }
+    }
 
 # Алгоритм шифрования паролей (PBKDF2 с солью)
 PASSWORD_HASHERS = [
     "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+]
+
+# Валидаторы паролей (чтобы не ставили слишком простые пароли)
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 
 # Язык интерфейса и часовой пояс
